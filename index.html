@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diabetes Risk Predictor</title>
+    <style>
+        :root {
+            --primary: #003DA5;
+            --primary-dark: #002B75;
+            --danger: #C62828;
+            --danger-dark: #B71C1C;
+            --success: #2E7D32;
+            --success-dark: #1B5E20;
+            --warning: #E65100;
+            --bg: #F5F6FA;
+            --card: #FFFFFF;
+            --text: #212121;
+            --muted: #616161;
+            --border: #BDBDBD;
+            --input-bg: #F8FAFC;
+        }
+
+        /* Dark mode */
+        body.dark {
+            --bg: #181A20;
+            --card: #23272F;
+            --text: #E0E0E0;
+            --muted: #9E9E9E;
+            --border: #424242;
+            --input-bg: #2A2E37;
+        }
+        body.dark .header {
+            background: linear-gradient(135deg, #001845, #002B75);
+        }
+        body.dark .field input {
+            background: var(--input-bg);
+            color: var(--text);
+        }
+        body.dark .field input:focus {
+            background: #2F3440;
+        }
+        body.dark .btn-secondary {
+            background: #333842;
+            color: var(--text);
+        }
+        body.dark .btn-secondary:hover {
+            background: #3E4450;
+        }
+        body.dark .result-banner.positive {
+            background: linear-gradient(135deg, #3E1A1A, #4A1E1E);
+            border-color: #C62828;
+        }
+        body.dark .result-banner.negative {
+            background: linear-gradient(135deg, #1A3E1A, #1E4A1E);
+            border-color: #2E7D32;
+        }
+        body.dark .warning-box {
+            background: #2E2410;
+            border-left-color: #E65100;
+        }
+        body.dark .warning-box strong {
+            color: #FF8A65;
+        }
+        body.dark .info-box {
+            background: #162616;
+            border-left-color: var(--success);
+        }
+        body.dark .tip-bubble {
+            background: #111;
+            color: #ddd;
+        }
+        body.dark .tip-bubble::after {
+            border-top-color: #111;
+        }
+        body.dark .disclaimer,
+        body.dark .footer {
+            color: var(--muted);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #002B75, #003DA5);
+            color: white;
+            padding: 1rem 1rem;
+            text-align: center;
+        }
+        .header h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 0; }
+        .header-inner { position: relative; }
+
+        /* Language toggle */
+        .lang-toggle {
+            position: absolute;
+            top: 0;
+            right: 0;
+            display: flex;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1.5px solid rgba(255,255,255,.35);
+        }
+        .lang-btn {
+            padding: .35rem .7rem;
+            font-size: .78rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            color: rgba(255,255,255,.7);
+            transition: background .2s, color .2s;
+        }
+        .lang-btn.active {
+            background: rgba(255,255,255,.22);
+            color: #fff;
+        }
+        .lang-btn:hover:not(.active) {
+            background: rgba(255,255,255,.1);
+        }
+
+        /* Dark mode toggle */
+        .dark-toggle {
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: flex;
+            align-items: center;
+            gap: .4rem;
+            cursor: pointer;
+            user-select: none;
+        }
+        .dark-toggle-label {
+            font-size: .72rem;
+            font-weight: 600;
+            color: rgba(255,255,255,.7);
+        }
+        .dark-toggle-track {
+            width: 36px;
+            height: 20px;
+            border-radius: 10px;
+            background: rgba(255,255,255,.2);
+            position: relative;
+            transition: background .25s;
+        }
+        .dark-toggle-track.on {
+            background: rgba(255,255,255,.4);
+        }
+        .dark-toggle-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #fff;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: left .25s;
+        }
+        .dark-toggle-track.on .dark-toggle-thumb {
+            left: 18px;
+        }
+
+        /* Container */
+        .container {
+            max-width: 960px;
+            margin: -0.75rem auto 0;
+            padding: 0 1rem;
+        }
+
+        /* Card */
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(0,0,0,.08);
+            padding: 2rem 2rem;
+            margin-bottom: .5rem;
+        }
+        .card h2 {
+            font-size: 1.1rem;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+        }
+
+        /* Form Grid */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.1rem;
+        }
+        @media (max-width: 540px) {
+            .form-grid { grid-template-columns: 1fr; }
+        }
+
+        .field { display: flex; flex-direction: column; }
+        .field label {
+            font-size: .8rem;
+            font-weight: 600;
+            color: var(--muted);
+            margin-bottom: .25rem;
+            text-transform: uppercase;
+            letter-spacing: .3px;
+        }
+        .field .hint {
+            font-size: .7rem;
+            color: var(--muted);
+            margin-bottom: .25rem;
+        }
+        .field input {
+            padding: .6rem .8rem;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color .2s, box-shadow .2s;
+            outline: none;
+            background: #F8FAFC;
+            background: var(--input-bg);
+        }
+        .field input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0,61,165,.15);
+            background: #fff;
+        }
+        .field input.invalid {
+            border-color: var(--danger);
+            box-shadow: 0 0 0 3px rgba(239,68,68,.12);
+        }
+        .field .error-msg {
+            font-size: .7rem;
+            color: var(--danger);
+            margin-top: .15rem;
+            min-height: .9rem;
+        }
+
+        /* Buttons */
+        .btn-row {
+            display: flex;
+            gap: .75rem;
+            margin-top: 1.5rem;
+        }
+        .btn {
+            flex: 1;
+            padding: .75rem 1.25rem;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background .2s, transform .1s;
+        }
+        .btn:active { transform: scale(.97); }
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-secondary {
+            background: #E2E8F0;
+            color: var(--text);
+            flex: 0 0 auto;
+        }
+        .btn-secondary:hover { background: #CBD5E1; }
+
+        /* Result */
+        .result-card { display: none; }
+        .result-card.show { display: block; }
+
+        .result-banner {
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+        .result-banner.positive {
+            background: linear-gradient(135deg, #FFEBEE, #FFCDD2);
+            border: 2px solid #E57373;
+        }
+        .result-banner.negative {
+            background: linear-gradient(135deg, #E8F5E9, #C8E6C9);
+            border: 2px solid #66BB6A;
+        }
+        .result-icon { font-size: 1.6rem; font-weight: 700; margin-bottom: .5rem; }
+        .result-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            margin-bottom: .35rem;
+        }
+        .result-subtitle {
+            font-size: .95rem;
+            color: var(--muted);
+        }
+
+        /* Warning box */
+        .warning-box {
+            background: #FFFBEB;
+            border-left: 4px solid var(--warning);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin-top: 1.25rem;
+            font-size: .88rem;
+            line-height: 1.55;
+        }
+        .warning-box strong { color: #BF360C; }
+        .warning-box ul { margin: .5rem 0 0 1.2rem; }
+        .warning-box li { margin-bottom: .25rem; }
+
+        .info-box {
+            background: #F0FDF4;
+            border-left: 4px solid var(--success);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin-top: 1.25rem;
+            font-size: .88rem;
+            line-height: 1.55;
+        }
+
+        /* Disclaimer */
+        .disclaimer {
+            text-align: center;
+            font-size: .72rem;
+            color: var(--muted);
+            margin-top: .1rem;
+            margin-bottom: 0;
+            padding: 0 1rem;
+            line-height: 1.4;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: .15rem;
+            font-size: .72rem;
+            color: var(--muted);
+        }
+
+        /* Animations */
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .result-card.show {
+            animation: slideDown .35s ease-out;
+        }
+
+        /* Tooltip bubbles for labels */
+        .label-with-tip {
+            display: inline-flex;
+            align-items: center;
+            gap: .35rem;
+            position: relative;
+        }
+        .tip-trigger {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--border);
+            color: var(--muted);
+            font-size: .65rem;
+            font-weight: 700;
+            cursor: help;
+            flex-shrink: 0;
+            line-height: 1;
+        }
+        .tip-trigger:hover { background: var(--primary); color: #fff; }
+        .tip-bubble {
+            display: none;
+            position: absolute;
+            bottom: calc(100% + 8px);
+            left: 0;
+            width: 260px;
+            background: #333;
+            color: #f5f5f5;
+            font-size: .78rem;
+            font-weight: 400;
+            text-transform: none;
+            letter-spacing: 0;
+            line-height: 1.45;
+            padding: .65rem .85rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 16px rgba(0,0,0,.25);
+            z-index: 100;
+            pointer-events: none;
+        }
+        .tip-bubble::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 16px;
+            border: 6px solid transparent;
+            border-top-color: #333;
+        }
+        .tip-trigger:hover + .tip-bubble,
+        .tip-trigger:focus + .tip-bubble {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="header-inner">
+        <div class="dark-toggle" id="darkToggle" onclick="toggleDark()">
+            <span class="dark-toggle-label" id="darkLabel">Dark</span>
+            <div class="dark-toggle-track" id="darkTrack">
+                <div class="dark-toggle-thumb"></div>
+            </div>
+        </div>
+        <h1 id="mainTitle">Diabetes Risk Predictor</h1>
+        <div class="lang-toggle">
+            <button class="lang-btn active" id="langEN" onclick="setLang('en')">EN</button>
+            <button class="lang-btn" id="langCS" onclick="setLang('cs')">CZ</button>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+
+    <!-- Input Form -->
+    <div class="card">
+        <h2 id="formHeading">Enter Health Parameters</h2>
+        <form id="predictionForm" novalidate>
+            <div class="form-grid">
+
+                <div class="field">
+                    <label for="glucose">
+                        <span class="label-with-tip">
+                            Glucose
+                            <span class="tip-trigger" tabindex="0">?</span>
+                            <span class="tip-bubble">Plasma glucose concentration measured during a 2-hour oral glucose tolerance test. Normal fasting values are typically below 100 mg/dL.</span>
+                        </span>
+                    </label>
+                    <div class="hint">Plasma glucose concentration (mg/dL), e.g. 120</div>
+                    <input type="number" id="glucose" step="any" min="0" max="300" placeholder="0 – 300" required>
+                    <div class="error-msg" id="glucose-err"></div>
+                </div>
+
+                <div class="field">
+                    <label for="blood_pressure">
+                        <span class="label-with-tip">
+                            Blood Pressure
+                            <span class="tip-trigger" tabindex="0">?</span>
+                            <span class="tip-bubble">Diastolic blood pressure — the lower number in a blood pressure reading. It measures pressure in arteries when the heart rests between beats. Normal is below 80 mm Hg.</span>
+                        </span>
+                    </label>
+                    <div class="hint">Diastolic blood pressure (mm Hg), e.g. 72</div>
+                    <input type="number" id="blood_pressure" step="any" min="0" max="200" placeholder="0 – 200" required>
+                    <div class="error-msg" id="blood_pressure-err"></div>
+                </div>
+
+                <div class="field">
+                    <label for="skinfold">
+                        <span class="label-with-tip">
+                            Skinfold Thickness
+                            <span class="tip-trigger" tabindex="0">?</span>
+                            <span class="tip-bubble">Triceps skinfold thickness measured with calipers. It estimates subcutaneous body fat. Average values for women are around 20–25 mm.</span>
+                        </span>
+                    </label>
+                    <div class="hint">Triceps skinfold thickness (mm), e.g. 29</div>
+                    <input type="number" id="skinfold" step="any" min="0" max="100" placeholder="0 – 100" required>
+                    <div class="error-msg" id="skinfold-err"></div>
+                </div>
+
+                <div class="field">
+                    <label for="insulin">
+                        <span class="label-with-tip">
+                            Insulin
+                            <span class="tip-trigger" tabindex="0">?</span>
+                            <span class="tip-bubble">2-hour serum insulin level from an oral glucose tolerance test. It reflects how much insulin your body produces in response to glucose. Typical values range from 16 to 166 μU/mL.</span>
+                        </span>
+                    </label>
+                    <div class="hint">2-Hour serum insulin (μU/mL), e.g. 155</div>
+                    <input type="number" id="insulin" step="any" min="0" max="900" placeholder="0 – 900" required>
+                    <div class="error-msg" id="insulin-err"></div>
+                </div>
+
+                <div class="field">
+                    <label for="bmi">
+                        <span class="label-with-tip">
+                            BMI
+                            <span class="tip-trigger" tabindex="0">?</span>
+                            <span class="tip-bubble">Body Mass Index — your weight in kg divided by your height in metres squared. Under 18.5 is underweight, 18.5–24.9 normal, 25–29.9 overweight, 30+ obese.</span>
+                        </span>
+                    </label>
+                    <div class="hint">Body Mass Index (kg/m²), e.g. 32.0</div>
+                    <input type="number" id="bmi" step="any" min="0" max="70" placeholder="0 – 70" required>
+                    <div class="error-msg" id="bmi-err"></div>
+                </div>
+
+                <div class="field">
+                    <label for="diabetes_pedigree">
+                        <span class="label-with-tip">
+                            Diabetes Pedigree
+                            <span class="tip-trigger" tabindex="0">?</span>
+                            <span class="tip-bubble">A score that quantifies the genetic influence of diabetes based on family history. Higher values indicate a stronger hereditary risk. Typical range is 0.08 – 2.42.</span>
+                        </span>
+                    </label>
+                    <div class="hint">Diabetes pedigree function, e.g. 0.627</div>
+                    <input type="number" id="diabetes_pedigree" step="any" min="0" max="3" placeholder="0 – 2.5" required>
+                    <div class="error-msg" id="diabetes_pedigree-err"></div>
+                </div>
+
+                <div class="field">
+                    <label for="age">
+                        <span class="label-with-tip">
+                            Age
+                            <span class="tip-trigger" tabindex="0">?</span>
+                            <span class="tip-bubble">Patient's age in years.</span>
+                        </span>
+                    </label>
+                    <div class="hint">Age in years</div>
+                    <input type="number" id="age" step="1" min="0" max="120" placeholder="0 – 120" required>
+                    <div class="error-msg" id="age-err"></div>
+                </div>
+
+            </div>
+
+            <div class="btn-row">
+                <button type="submit" class="btn btn-primary" id="submitBtn">Predict Diabetes Risk</button>
+                <button type="button" class="btn btn-secondary" id="resetBtn">Reset</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Result -->
+    <div class="card result-card" id="resultCard">
+        <div class="result-banner" id="resultBanner">
+            <div class="result-icon" id="resultIcon"></div>
+            <div class="result-title" id="resultTitle"></div>
+            <div class="result-subtitle" id="resultSubtitle"></div>
+        </div>
+        <div id="resultDetails"></div>
+    </div>
+
+    <p class="disclaimer" id="disclaimer">
+        <strong>Disclaimer:</strong> This tool is for educational and demonstration purposes only.
+        It is <strong>not</strong> a substitute for professional medical advice, diagnosis, or treatment.
+        Always consult a healthcare provider for medical concerns.
+    </p>
+
+</div>
+
+<div class="footer" id="footer">
+    Diabetes Risk Predictor &bull; BigML Decision Tree &bull; Pima Indians Diabetes Dataset &bull; VŠE 2026
+</div>
+
+<script>
+// ─── Decision Tree (translated from BigML Python export) ─────────────
+function predictDiabetes(glucose, blood_pressure, skinfold, insulin, bmi, diabetes_pedigree, age) {
+
+    if (bmi == null) return 'false';
+
+    if (bmi > 26.92401) {
+        if (glucose == null) return 'false';
+        if (glucose > 129) {
+            if (bmi > 30.25417) {
+                if (insulin == null) return 'true';
+                if (insulin > 629) return 'false';
+                if (insulin <= 629) {
+                    if (age == null) return 'true';
+                    if (age > 30) {
+                        if (diabetes_pedigree == null) return 'true';
+                        if (diabetes_pedigree > 1.407) {
+                            if (skinfold == null) return 'false';
+                            if (skinfold > 17) return 'true';
+                            if (skinfold <= 17) return 'false';
+                        }
+                        if (diabetes_pedigree <= 1.407) {
+                            if (blood_pressure == null) return 'true';
+                            if (blood_pressure > 65) {
+                                if (diabetes_pedigree > 0.43113) {
+                                    if (bmi > 38.6) {
+                                        if (skinfold == null) return 'true';
+                                        if (skinfold > 43) return 'false';
+                                        if (skinfold <= 43) {
+                                            if (blood_pressure > 77) {
+                                                if (skinfold > 40) return 'true';
+                                                if (skinfold <= 40) {
+                                                    if (blood_pressure > 89) return 'true';
+                                                    if (blood_pressure <= 89) {
+                                                        if (age > 38) return 'false';
+                                                        if (age <= 38) {
+                                                            if (blood_pressure > 83) return 'false';
+                                                            if (blood_pressure <= 83) return 'true';
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            if (blood_pressure <= 77) return 'true';
+                                        }
+                                    }
+                                    if (bmi <= 38.6) {
+                                        if (blood_pressure > 69) return 'true';
+                                        if (blood_pressure <= 69) {
+                                            if (diabetes_pedigree > 0.7315) return 'true';
+                                            if (diabetes_pedigree <= 0.7315) return 'false';
+                                        }
+                                    }
+                                }
+                                if (diabetes_pedigree <= 0.43113) {
+                                    if (diabetes_pedigree > 0.16125) {
+                                        if (blood_pressure > 98) return 'true';
+                                        if (blood_pressure <= 98) {
+                                            if (bmi > 34.3) {
+                                                if (skinfold == null) return 'true';
+                                                if (skinfold > 34) return 'true';
+                                                if (skinfold <= 34) {
+                                                    if (insulin > 45) return 'true';
+                                                    if (insulin <= 45) {
+                                                        if (diabetes_pedigree > 0.2505) return 'true';
+                                                        if (diabetes_pedigree <= 0.2505) {
+                                                            if (age > 34) return 'false';
+                                                            if (age <= 34) return 'true';
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            if (bmi <= 34.3) {
+                                                if (insulin > 33) return 'false';
+                                                if (insulin <= 33) {
+                                                    if (blood_pressure > 74) {
+                                                        if (diabetes_pedigree > 0.3465) return 'false';
+                                                        if (diabetes_pedigree <= 0.3465) {
+                                                            if (skinfold == null) return 'false';
+                                                            if (skinfold > 24) return 'false';
+                                                            if (skinfold <= 24) {
+                                                                if (blood_pressure > 81) return 'true';
+                                                                if (blood_pressure <= 81) return 'false';
+                                                            }
+                                                        }
+                                                    }
+                                                    if (blood_pressure <= 74) return 'true';
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (diabetes_pedigree <= 0.16125) return 'true';
+                                }
+                            }
+                            if (blood_pressure <= 65) return 'true';
+                        }
+                    }
+                    if (age <= 30) {
+                        if (glucose > 160) {
+                            if (age > 25) {
+                                if (diabetes_pedigree == null) return 'true';
+                                if (diabetes_pedigree > 0.3055) return 'true';
+                                if (diabetes_pedigree <= 0.3055) {
+                                    if (blood_pressure == null) return 'false';
+                                    if (blood_pressure > 67) {
+                                        if (bmi > 45.6) return 'false';
+                                        if (bmi <= 45.6) return 'true';
+                                    }
+                                    if (blood_pressure <= 67) return 'false';
+                                }
+                            }
+                            if (age <= 25) return 'true';
+                        }
+                        if (glucose <= 160) {
+                            if (insulin > 261) {
+                                if (insulin > 512) return 'true';
+                                if (insulin <= 512) {
+                                    if (blood_pressure == null) return 'false';
+                                    if (blood_pressure > 61) return 'false';
+                                    if (blood_pressure <= 61) return 'true';
+                                }
+                            }
+                            if (insulin <= 261) {
+                                if (blood_pressure == null) return 'true';
+                                if (blood_pressure > 61) {
+                                    if (insulin > 207) return 'true';
+                                    if (insulin <= 207) {
+                                        if (blood_pressure > 85) {
+                                            if (glucose > 138) return 'true';
+                                            if (glucose <= 138) return 'false';
+                                        }
+                                        if (blood_pressure <= 85) {
+                                            if (blood_pressure > 72) {
+                                                if (bmi > 32) return 'false';
+                                                if (bmi <= 32) {
+                                                    if (bmi > 31.4) return 'true';
+                                                    if (bmi <= 31.4) return 'false';
+                                                }
+                                            }
+                                            if (blood_pressure <= 72) {
+                                                if (bmi > 33.75) {
+                                                    if (diabetes_pedigree == null) return 'true';
+                                                    if (diabetes_pedigree > 0.617) return 'false';
+                                                    if (diabetes_pedigree <= 0.617) return 'true';
+                                                }
+                                                if (bmi <= 33.75) {
+                                                    if (blood_pressure > 69) {
+                                                        if (skinfold == null) return 'false';
+                                                        if (skinfold > 19) return 'false';
+                                                        if (skinfold <= 19) return 'true';
+                                                    }
+                                                    if (blood_pressure <= 69) return 'false';
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if (blood_pressure <= 61) return 'true';
+                            }
+                        }
+                    }
+                }
+            }
+            if (bmi <= 30.25417) {
+                if (glucose > 165) {
+                    if (insulin == null) return 'true';
+                    if (insulin > 62) return 'true';
+                    if (insulin <= 62) {
+                        if (skinfold == null) return 'true';
+                        if (skinfold > 23) return 'false';
+                        if (skinfold <= 23) return 'true';
+                    }
+                }
+                if (glucose <= 165) {
+                    if (blood_pressure == null) return 'false';
+                    if (blood_pressure > 23) {
+                        if (diabetes_pedigree == null) return 'false';
+                        if (diabetes_pedigree > 0.553) return 'false';
+                        if (diabetes_pedigree <= 0.553) {
+                            if (blood_pressure > 84) return 'false';
+                            if (blood_pressure <= 84) {
+                                if (bmi > 27.85) {
+                                    if (age == null) return 'true';
+                                    if (age > 56) return 'false';
+                                    if (age <= 56) {
+                                        if (diabetes_pedigree > 0.38) {
+                                            if (skinfold == null) return 'false';
+                                            if (skinfold > 17) return 'false';
+                                            if (skinfold <= 17) {
+                                                if (diabetes_pedigree > 0.488) return 'true';
+                                                if (diabetes_pedigree <= 0.488) return 'false';
+                                            }
+                                        }
+                                        if (diabetes_pedigree <= 0.38) {
+                                            if (diabetes_pedigree > 0.305) return 'true';
+                                            if (diabetes_pedigree <= 0.305) {
+                                                if (age > 39) return 'true';
+                                                if (age <= 39) return 'false';
+                                            }
+                                        }
+                                    }
+                                }
+                                if (bmi <= 27.85) return 'false';
+                            }
+                        }
+                    }
+                    if (blood_pressure <= 23) return 'true';
+                }
+            }
+        }
+        if (glucose <= 129) {
+            if (glucose > 100) {
+                if (diabetes_pedigree == null) return 'false';
+                if (diabetes_pedigree > 0.93908) {
+                    if (diabetes_pedigree > 1.3955) return 'false';
+                    if (diabetes_pedigree <= 1.3955) {
+                        if (skinfold == null) return 'true';
+                        if (skinfold > 41) {
+                            if (skinfold > 44) {
+                                if (bmi > 38) return 'false';
+                                if (bmi <= 38) return 'true';
+                            }
+                            if (skinfold <= 44) return 'false';
+                        }
+                        if (skinfold <= 41) return 'true';
+                    }
+                }
+                if (diabetes_pedigree <= 0.93908) {
+                    if (insulin == null) return 'false';
+                    if (insulin > 11) {
+                        if (bmi > 45.44167) {
+                            if (insulin > 235) return 'false';
+                            if (insulin <= 235) return 'true';
+                        }
+                        if (bmi <= 45.44167) {
+                            if (diabetes_pedigree > 0.50574) {
+                                if (blood_pressure == null) return 'false';
+                                if (blood_pressure > 82) return 'false';
+                                if (blood_pressure <= 82) {
+                                    if (glucose > 109) {
+                                        if (skinfold == null) return 'false';
+                                        if (skinfold > 21) {
+                                            if (glucose > 113) {
+                                                if (glucose > 120) {
+                                                    if (insulin > 154) {
+                                                        if (age == null) return 'false';
+                                                        if (age > 26) {
+                                                            if (skinfold > 37) return 'false';
+                                                            if (skinfold <= 37) return 'true';
+                                                        }
+                                                        if (age <= 26) {
+                                                            if (diabetes_pedigree > 0.602) {
+                                                                if (diabetes_pedigree > 0.7085) return 'false';
+                                                                if (diabetes_pedigree <= 0.7085) return 'true';
+                                                            }
+                                                            if (diabetes_pedigree <= 0.602) return 'false';
+                                                        }
+                                                    }
+                                                    if (insulin <= 154) return 'false';
+                                                }
+                                                if (glucose <= 120) return 'true';
+                                            }
+                                            if (glucose <= 113) return 'false';
+                                        }
+                                        if (skinfold <= 21) return 'false';
+                                    }
+                                    if (glucose <= 109) {
+                                        if (age == null) return 'true';
+                                        if (age > 24) {
+                                            if (glucose > 103) return 'true';
+                                            if (glucose <= 103) return 'false';
+                                        }
+                                        if (age <= 24) {
+                                            if (diabetes_pedigree > 0.5575) return 'false';
+                                            if (diabetes_pedigree <= 0.5575) return 'true';
+                                        }
+                                    }
+                                }
+                            }
+                            if (diabetes_pedigree <= 0.50574) {
+                                if (insulin > 111) {
+                                    if (blood_pressure == null) return 'false';
+                                    if (blood_pressure > 87) return 'true';
+                                    if (blood_pressure <= 87) {
+                                        if (age == null) return 'false';
+                                        if (age > 32) {
+                                            if (age > 49) return 'false';
+                                            if (age <= 49) {
+                                                if (skinfold == null) return 'true';
+                                                if (skinfold > 20) {
+                                                    if (insulin > 288) return 'false';
+                                                    if (insulin <= 288) {
+                                                        if (diabetes_pedigree > 0.27) {
+                                                            if (diabetes_pedigree > 0.3595) return 'true';
+                                                            if (diabetes_pedigree <= 0.3595) return 'false';
+                                                        }
+                                                        if (diabetes_pedigree <= 0.27) return 'true';
+                                                    }
+                                                }
+                                                if (skinfold <= 20) return 'false';
+                                            }
+                                        }
+                                        if (age <= 32) return 'false';
+                                    }
+                                }
+                                if (insulin <= 111) return 'false';
+                            }
+                        }
+                    }
+                    if (insulin <= 11) {
+                        if (diabetes_pedigree > 0.20269) {
+                            if (glucose > 122) {
+                                if (diabetes_pedigree > 0.271) {
+                                    if (bmi > 39.2) return 'true';
+                                    if (bmi <= 39.2) {
+                                        if (diabetes_pedigree > 0.3265) {
+                                            if (glucose > 127) return 'false';
+                                            if (glucose <= 127) {
+                                                if (glucose > 124) return 'true';
+                                                if (glucose <= 124) {
+                                                    if (skinfold == null) return 'false';
+                                                    if (skinfold > 16) return 'false';
+                                                    if (skinfold <= 16) return 'true';
+                                                }
+                                            }
+                                        }
+                                        if (diabetes_pedigree <= 0.3265) return 'false';
+                                    }
+                                }
+                                if (diabetes_pedigree <= 0.271) return 'true';
+                            }
+                            if (glucose <= 122) {
+                                if (bmi > 46.05) return 'true';
+                                if (bmi <= 46.05) {
+                                    if (glucose > 121) return 'false';
+                                    if (glucose <= 121) {
+                                        if (age == null) return 'false';
+                                        if (age > 53) {
+                                            if (blood_pressure == null) return 'false';
+                                            if (blood_pressure > 86) return 'false';
+                                            if (blood_pressure <= 86) {
+                                                if (age > 61) return 'true';
+                                                if (age <= 61) return 'false';
+                                            }
+                                        }
+                                        if (age <= 53) {
+                                            if (age > 28) {
+                                                if (blood_pressure == null) return 'true';
+                                                if (blood_pressure > 58) {
+                                                    if (glucose > 105) {
+                                                        if (bmi > 33.9) {
+                                                            if (bmi > 37.3) {
+                                                                if (skinfold == null) return 'false';
+                                                                if (skinfold > 15) return 'false';
+                                                                if (skinfold <= 15) return 'true';
+                                                            }
+                                                            if (bmi <= 37.3) return 'false';
+                                                        }
+                                                        if (bmi <= 33.9) {
+                                                            if (diabetes_pedigree > 0.264) {
+                                                                if (diabetes_pedigree > 0.2685) {
+                                                                    if (blood_pressure > 70) return 'true';
+                                                                    if (blood_pressure <= 70) {
+                                                                        if (diabetes_pedigree > 0.4255) {
+                                                                            if (diabetes_pedigree > 0.7205) {
+                                                                                if (age > 33) return 'true';
+                                                                                if (age <= 33) return 'false';
+                                                                            }
+                                                                            if (diabetes_pedigree <= 0.7205) return 'false';
+                                                                        }
+                                                                        if (diabetes_pedigree <= 0.4255) return 'true';
+                                                                    }
+                                                                }
+                                                                if (diabetes_pedigree <= 0.2685) return 'false';
+                                                            }
+                                                            if (diabetes_pedigree <= 0.264) return 'true';
+                                                        }
+                                                    }
+                                                    if (glucose <= 105) return 'true';
+                                                }
+                                                if (blood_pressure <= 58) return 'false';
+                                            }
+                                            if (age <= 28) {
+                                                if (skinfold == null) return 'false';
+                                                if (skinfold > 8) {
+                                                    if (diabetes_pedigree > 0.482) {
+                                                        if (skinfold > 31) {
+                                                            if (blood_pressure == null) return 'false';
+                                                            if (blood_pressure > 77) return 'false';
+                                                            if (blood_pressure <= 77) return 'true';
+                                                        }
+                                                        if (skinfold <= 31) return 'false';
+                                                    }
+                                                    if (diabetes_pedigree <= 0.482) return 'false';
+                                                }
+                                                if (skinfold <= 8) {
+                                                    if (bmi > 43.7) return 'false';
+                                                    if (bmi <= 43.7) return 'true';
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (diabetes_pedigree <= 0.20269) {
+                            if (glucose > 110) {
+                                if (blood_pressure == null) return 'false';
+                                if (blood_pressure > 78) return 'false';
+                                if (blood_pressure <= 78) {
+                                    if (bmi > 29.45) {
+                                        if (bmi > 34.55) {
+                                            if (age == null) return 'false';
+                                            if (age > 23) {
+                                                if (blood_pressure > 26) return 'true';
+                                                if (blood_pressure <= 26) return 'false';
+                                            }
+                                            if (age <= 23) return 'false';
+                                        }
+                                        if (bmi <= 34.55) {
+                                            if (bmi > 32) return 'true';
+                                            if (bmi <= 32) {
+                                                if (age == null) return 'true';
+                                                if (age > 24) return 'true';
+                                                if (age <= 24) return 'false';
+                                            }
+                                        }
+                                    }
+                                    if (bmi <= 29.45) {
+                                        if (age == null) return 'false';
+                                        if (age > 35) return 'true';
+                                        if (age <= 35) return 'false';
+                                    }
+                                }
+                            }
+                            if (glucose <= 110) {
+                                if (diabetes_pedigree > 0.179) {
+                                    if (skinfold == null) return 'false';
+                                    if (skinfold > 9) return 'false';
+                                    if (skinfold <= 9) {
+                                        if (diabetes_pedigree > 0.1855) return 'false';
+                                        if (diabetes_pedigree <= 0.1855) return 'true';
+                                    }
+                                }
+                                if (diabetes_pedigree <= 0.179) return 'false';
+                            }
+                        }
+                    }
+                }
+            }
+            if (glucose <= 100) {
+                if (skinfold == null) return 'false';
+                if (skinfold > 30) {
+                    if (diabetes_pedigree == null) return 'false';
+                    if (diabetes_pedigree > 0.47175) {
+                        if (blood_pressure == null) return 'false';
+                        if (blood_pressure > 86) return 'false';
+                        if (blood_pressure <= 86) {
+                            if (age == null) return 'false';
+                            if (age > 25) {
+                                if (skinfold > 32) {
+                                    if (age > 28) {
+                                        if (insulin == null) return 'false';
+                                        if (insulin > 24) {
+                                            if (insulin > 160) return 'true';
+                                            if (insulin <= 160) return 'false';
+                                        }
+                                        if (insulin <= 24) return 'true';
+                                    }
+                                    if (age <= 28) return 'true';
+                                }
+                                if (skinfold <= 32) return 'true';
+                            }
+                            if (age <= 25) {
+                                if (age > 23) return 'false';
+                                if (age <= 23) {
+                                    if (skinfold > 34) return 'false';
+                                    if (skinfold <= 34) return 'true';
+                                }
+                            }
+                        }
+                    }
+                    if (diabetes_pedigree <= 0.47175) {
+                        if (bmi > 31.1) {
+                            if (blood_pressure == null) return 'false';
+                            if (blood_pressure > 79) {
+                                if (glucose > 28) return 'false';
+                                if (glucose <= 28) return 'true';
+                            }
+                            if (blood_pressure <= 79) return 'false';
+                        }
+                        if (bmi <= 31.1) {
+                            if (age == null) return 'true';
+                            if (age > 24) return 'true';
+                            if (age <= 24) return 'false';
+                        }
+                    }
+                }
+                if (skinfold <= 30) {
+                    if (glucose > 91) {
+                        if (age == null) return 'false';
+                        if (age > 23) {
+                            if (diabetes_pedigree == null) return 'false';
+                            if (diabetes_pedigree > 0.9375) return 'false';
+                            if (diabetes_pedigree <= 0.9375) {
+                                if (age > 42) {
+                                    if (insulin == null) return 'true';
+                                    if (insulin > 90) return 'true';
+                                    if (insulin <= 90) {
+                                        if (diabetes_pedigree > 0.383) return 'false';
+                                        if (diabetes_pedigree <= 0.383) return 'true';
+                                    }
+                                }
+                                if (age <= 42) {
+                                    if (skinfold > 26) return 'false';
+                                    if (skinfold <= 26) {
+                                        if (insulin == null) return 'false';
+                                        if (insulin > 84) return 'true';
+                                        if (insulin <= 84) {
+                                            if (glucose > 94) {
+                                                if (insulin > 53) return 'false';
+                                                if (insulin <= 53) {
+                                                    if (blood_pressure == null) return 'true';
+                                                    if (blood_pressure > 70) {
+                                                        if (age > 33) return 'false';
+                                                        if (age <= 33) return 'true';
+                                                    }
+                                                    if (blood_pressure <= 70) return 'true';
+                                                }
+                                            }
+                                            if (glucose <= 94) return 'false';
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (age <= 23) return 'false';
+                    }
+                    if (glucose <= 91) {
+                        if (age == null) return 'false';
+                        if (age > 31) {
+                            if (diabetes_pedigree == null) return 'false';
+                            if (diabetes_pedigree > 0.9955) return 'true';
+                            if (diabetes_pedigree <= 0.9955) return 'false';
+                        }
+                        if (age <= 31) return 'false';
+                    }
+                }
+            }
+        }
+    }
+
+    if (bmi <= 26.92401) {
+        if (glucose == null) return 'false';
+        if (glucose > 148) {
+            if (blood_pressure == null) return 'true';
+            if (blood_pressure > 61) {
+                if (blood_pressure > 71) {
+                    if (age == null) return 'true';
+                    if (age > 25) {
+                        if (age > 62) return 'false';
+                        if (age <= 62) {
+                            if (diabetes_pedigree == null) return 'true';
+                            if (diabetes_pedigree > 0.2185) return 'true';
+                            if (diabetes_pedigree <= 0.2185) {
+                                if (age > 48) return 'true';
+                                if (age <= 48) return 'false';
+                            }
+                        }
+                    }
+                    if (age <= 25) return 'false';
+                }
+                if (blood_pressure <= 71) return 'true';
+            }
+            if (blood_pressure <= 61) return 'false';
+        }
+        if (glucose <= 148) {
+            if (glucose > 103) {
+                if (insulin == null) return 'false';
+                if (insulin > 117) return 'false';
+                if (insulin <= 117) {
+                    if (diabetes_pedigree == null) return 'false';
+                    if (diabetes_pedigree > 0.21333) {
+                        if (bmi > 9.2) {
+                            if (age == null) return 'false';
+                            if (age > 29) {
+                                if (diabetes_pedigree > 0.2845) return 'false';
+                                if (diabetes_pedigree <= 0.2845) {
+                                    if (diabetes_pedigree > 0.2725) return 'true';
+                                    if (diabetes_pedigree <= 0.2725) return 'false';
+                                }
+                            }
+                            if (age <= 29) {
+                                if (age > 27) return 'true';
+                                if (age <= 27) {
+                                    if (blood_pressure == null) return 'false';
+                                    if (blood_pressure > 63) return 'false';
+                                    if (blood_pressure <= 63) {
+                                        if (bmi > 25.8) return 'false';
+                                        if (bmi <= 25.8) {
+                                            if (age > 21) return 'true';
+                                            if (age <= 21) return 'false';
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (bmi <= 9.2) {
+                            if (age == null) return 'false';
+                            if (age > 27) return 'true';
+                            if (age <= 27) return 'false';
+                        }
+                    }
+                    if (diabetes_pedigree <= 0.21333) return 'false';
+                }
+            }
+            if (glucose <= 103) return 'false';
+        }
+    }
+
+    return 'false';
+}
+
+// ─── Validation Rules ────────────────────────────────────────────────
+const fields = [
+    { id: 'glucose',           label: 'Glucose',            min: 0, max: 300, required: true },
+    { id: 'blood_pressure',    label: 'Blood Pressure',     min: 0, max: 200, required: true },
+    { id: 'skinfold',          label: 'Skinfold Thickness', min: 0, max: 100, required: true },
+    { id: 'insulin',           label: 'Insulin',            min: 0, max: 900, required: true },
+    { id: 'bmi',               label: 'BMI',                min: 0, max: 70,  required: true },
+    { id: 'diabetes_pedigree', label: 'Diabetes Pedigree',  min: 0, max: 3,   required: true },
+    { id: 'age',               label: 'Age',                min: 0, max: 120, required: true },
+];
+
+function validateField(field) {
+    const input = document.getElementById(field.id);
+    const errEl = document.getElementById(field.id + '-err');
+    const raw = input.value.trim();
+    let msg = '';
+
+    const localLabel = i18n[currentLang].labels[field.id] || field.label;
+    if (raw === '') {
+        msg = t('validation').required.replace('{label}', localLabel);
+    } else if (isNaN(Number(raw))) {
+        msg = t('validation').invalidNumber;
+    } else {
+        const val = Number(raw);
+        if (val < field.min || val > field.max) {
+            msg = t('validation').range.replace('{min}', field.min).replace('{max}', field.max);
+        }
+    }
+
+    input.classList.toggle('invalid', msg !== '');
+    errEl.textContent = msg;
+    return msg === '';
+}
+
+function validateAll() {
+    let ok = true;
+    fields.forEach(f => {
+        if (!validateField(f)) ok = false;
+    });
+    return ok;
+}
+
+// Live validation on blur
+fields.forEach(f => {
+    document.getElementById(f.id).addEventListener('blur', () => validateField(f));
+    document.getElementById(f.id).addEventListener('input', () => {
+        const input = document.getElementById(f.id);
+        if (input.classList.contains('invalid')) validateField(f);
+    });
+});
+
+// ─── Form Submission ─────────────────────────────────────────────────
+document.getElementById('predictionForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!validateAll()) return;
+
+    const glucose           = Number(document.getElementById('glucose').value);
+    const blood_pressure    = Number(document.getElementById('blood_pressure').value);
+    const skinfold          = Number(document.getElementById('skinfold').value);
+    const insulin           = Number(document.getElementById('insulin').value);
+    const bmi               = Number(document.getElementById('bmi').value);
+    const diabetes_pedigree = Number(document.getElementById('diabetes_pedigree').value);
+    const age               = Number(document.getElementById('age').value);
+
+    const result = predictDiabetes(glucose, blood_pressure, skinfold, insulin, bmi, diabetes_pedigree, age);
+    showResult(result === 'true', { glucose, blood_pressure, skinfold, insulin, bmi, diabetes_pedigree, age });
+});
+
+// ─── Reset ───────────────────────────────────────────────────────────
+document.getElementById('resetBtn').addEventListener('click', function () {
+    document.getElementById('predictionForm').reset();
+    fields.forEach(f => {
+        document.getElementById(f.id).classList.remove('invalid');
+        document.getElementById(f.id + '-err').textContent = '';
+    });
+    document.getElementById('resultCard').classList.remove('show');
+});
+
+// ─── Display Result ──────────────────────────────────────────────────
+function showResult(isPositive, values) {
+    const card    = document.getElementById('resultCard');
+    const banner  = document.getElementById('resultBanner');
+    const icon    = document.getElementById('resultIcon');
+    const title   = document.getElementById('resultTitle');
+    const sub     = document.getElementById('resultSubtitle');
+    const details = document.getElementById('resultDetails');
+
+    banner.className = 'result-banner ' + (isPositive ? 'positive' : 'negative');
+
+    const L = i18n[currentLang];
+
+    if (isPositive) {
+        icon.textContent  = '!';
+        title.textContent = L.resultPositiveTitle;
+        sub.textContent   = L.resultPositiveSub;
+
+        let riskFactors = [];
+        if (values.glucose > 140)            riskFactors.push(L.riskGlucose.replace('{val}', values.glucose));
+        if (values.bmi > 30)                 riskFactors.push(L.riskBmi.replace('{val}', values.bmi.toFixed(1)));
+        if (values.diabetes_pedigree > 0.5)  riskFactors.push(L.riskPedigree.replace('{val}', values.diabetes_pedigree.toFixed(3)));
+        if (values.blood_pressure > 90)      riskFactors.push(L.riskBp.replace('{val}', values.blood_pressure));
+        if (values.age > 45)                 riskFactors.push(L.riskAge.replace('{val}', values.age));
+
+        let html = `
+            <div class="warning-box">
+                <strong>${L.warningHeading}</strong><br>
+                ${L.warningText}
+                ${riskFactors.length > 0 ? '<br><br><strong>' + L.warningFactorsHeading + '</strong><ul>' + riskFactors.map(r => '<li>' + r + '</li>').join('') + '</ul>' : ''}
+                <br><strong>${L.warningActionsHeading}</strong>
+                <ul>
+                    ${L.warningActions.map(a => '<li>' + a + '</li>').join('')}
+                </ul>
+            </div>`;
+        details.innerHTML = html;
+    } else {
+        icon.textContent  = '';
+        title.textContent = L.resultNegativeTitle;
+        sub.textContent   = L.resultNegativeSub;
+
+        let html = `
+            <div class="info-box">
+                <strong>${L.infoHeading}</strong> ${L.infoText}
+                <br><br>
+                <strong>${L.infoActionsHeading}</strong>
+                <ul style="margin:.5rem 0 0 1.2rem">
+                    ${L.infoActions.map(a => '<li>' + a + '</li>').join('')}
+                </ul>
+            </div>`;
+        details.innerHTML = html;
+    }
+
+    card.classList.remove('show');
+    // Force reflow for animation restart
+    void card.offsetWidth;
+    card.classList.add('show');
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ─── Dark mode ─────────────────────────────────────────────────
+let darkMode = false;
+function toggleDark() {
+    darkMode = !darkMode;
+    document.body.classList.toggle('dark', darkMode);
+    document.getElementById('darkTrack').classList.toggle('on', darkMode);
+}
+
+// ─── Internationalisation (EN / CS) ──────────────────────────────────
+let currentLang = 'en';
+
+const i18n = {
+    en: {
+        title: 'Diabetes Risk Predictor',
+        formHeading: 'Enter Health Parameters',
+        submitBtn: 'Predict Diabetes Risk',
+        resetBtn: 'Reset',
+        disclaimer: '<strong>Disclaimer:</strong> This tool is for educational and demonstration purposes only. It is <strong>not</strong> a substitute for professional medical advice, diagnosis, or treatment. Always consult a healthcare provider for medical concerns.',
+        footer: 'Diabetes Risk Predictor &bull; BigML Decision Tree &bull; Pima Indians Diabetes Dataset &bull; VŠE 2026',
+        labels: {
+            glucose: 'Glucose',
+            blood_pressure: 'Blood Pressure',
+            skinfold: 'Skinfold Thickness',
+            insulin: 'Insulin',
+            bmi: 'BMI',
+            diabetes_pedigree: 'Diabetes Pedigree',
+            age: 'Age'
+        },
+        hints: {
+            glucose: 'Plasma glucose concentration (mg/dL), e.g. 120',
+            blood_pressure: 'Diastolic blood pressure (mm Hg), e.g. 72',
+            skinfold: 'Triceps skinfold thickness (mm), e.g. 29',
+            insulin: '2-Hour serum insulin (μU/mL), e.g. 155',
+            bmi: 'Body Mass Index (kg/m²), e.g. 32.0',
+            diabetes_pedigree: 'Diabetes pedigree function, e.g. 0.627',
+            age: 'Age in years'
+        },
+        tooltips: {
+            glucose: 'Plasma glucose concentration measured during a 2-hour oral glucose tolerance test. Normal fasting values are typically below 100 mg/dL.',
+            blood_pressure: 'Diastolic blood pressure — the lower number in a blood pressure reading. It measures pressure in arteries when the heart rests between beats. Normal is below 80 mm Hg.',
+            skinfold: 'Triceps skinfold thickness measured with calipers. It estimates subcutaneous body fat. Average values for women are around 20–25 mm.',
+            insulin: '2-hour serum insulin level from an oral glucose tolerance test. It reflects how much insulin your body produces in response to glucose. Typical values range from 16 to 166 μU/mL.',
+            bmi: 'Body Mass Index — your weight in kg divided by your height in metres squared. Under 18.5 is underweight, 18.5–24.9 normal, 25–29.9 overweight, 30+ obese.',
+            diabetes_pedigree: 'A score that quantifies the genetic influence of diabetes based on family history. Higher values indicate a stronger hereditary risk. Typical range is 0.08 – 2.42.',
+            age: "Patient's age in years."
+        },
+        validation: {
+            required: '{label} is required.',
+            invalidNumber: 'Please enter a valid number.',
+            range: 'Must be between {min} and {max}.'
+        },
+        resultPositiveTitle: 'Elevated Diabetes Risk Detected',
+        resultPositiveSub: 'The model predicts a positive indication of diabetes based on the entered values.',
+        resultNegativeTitle: 'Low Diabetes Risk',
+        resultNegativeSub: 'The model does not predict diabetes based on the entered values.',
+        riskGlucose: 'High glucose level ({val} mg/dL)',
+        riskBmi: 'BMI in obese range ({val})',
+        riskPedigree: 'Elevated diabetes pedigree function ({val})',
+        riskBp: 'High blood pressure ({val} mm Hg)',
+        riskAge: 'Age over 45 ({val})',
+        warningHeading: 'Warning — Elevated Risk',
+        warningText: 'The model flags an elevated risk of diabetes. This is <strong>not</strong> a clinical diagnosis.',
+        warningFactorsHeading: 'Notable factors from your inputs:',
+        warningActionsHeading: 'What you can do:',
+        warningActions: [
+            'See your doctor and request a fasting glucose or HbA1c test.',
+            'Review your diet, activity level, and weight management.',
+            'Track your blood sugar periodically.'
+        ],
+        infoHeading: 'No elevated risk detected.',
+        infoText: 'The model does not indicate diabetes based on these parameters.',
+        infoActionsHeading: 'General recommendations:',
+        infoActions: [
+            'Keep a balanced diet with enough fibre, vegetables and lean protein.',
+            'Stay active — aim for at least 150 min of moderate exercise per week.',
+            'Have regular check-ups with your doctor.',
+            'Track your weight and blood sugar from time to time.'
+        ]
+    },
+    cs: {
+        title: 'Prediktor rizika diabetu',
+        formHeading: 'Zadejte zdravotní parametry',
+        submitBtn: 'Predikovat riziko diabetu',
+        resetBtn: 'Vymazat',
+        disclaimer: '<strong>Upozornění:</strong> Tento nástroj slouží pouze pro vzdělávací a demonstrační účely. <strong>Nenahrazuje</strong> odbornou lékařskou radu, diagnózu ani léčbu. V případě zdravotních obtíží se vždy obraťte na lékaře.',
+        footer: 'Prediktor rizika diabetu &bull; BigML rozhodovací strom &bull; Pima Indians Diabetes Dataset &bull; VŠE 2026',
+        labels: {
+            glucose: 'Glukóza',
+            blood_pressure: 'Krevní tlak',
+            skinfold: 'Tloušťka kožní řasy',
+            insulin: 'Inzulín',
+            bmi: 'BMI',
+            diabetes_pedigree: 'Diabetes Pedigree',
+            age: 'Věk'
+        },
+        hints: {
+            glucose: 'Plazmatická koncentrace glukózy (mg/dL), např. 120',
+            blood_pressure: 'Diastolický krevní tlak (mm Hg), např. 72',
+            skinfold: 'Tloušťka kožní řasy na tricepsu (mm), např. 29',
+            insulin: 'Sérový inzulín po 2 hodinách (μU/mL), např. 155',
+            bmi: 'Index tělesné hmotnosti (kg/m²), např. 32,0',
+            diabetes_pedigree: 'Funkce dědičnosti diabetu, např. 0,627',
+            age: 'Věk v letech'
+        },
+        tooltips: {
+            glucose: 'Koncentrace glukózy v plazmě měřená při 2hodinovém orálním glukózovém tolerančním testu. Normální hodnoty nalačno jsou obvykle pod 100 mg/dL.',
+            blood_pressure: 'Diastolický krevní tlak — spodní číslo v měření tlaku. Udává tlak v tepnách, když srdce relaxuje mezi údery. Normální hodnota je pod 80 mm Hg.',
+            skinfold: 'Tloušťka kožní řasy na tricepsu měřená kaliperem. Odhaduje podkožní tuk. Průměrné hodnoty u žen se pohybují kolem 20–25 mm.',
+            insulin: 'Hladina sérového inzulínu po 2 hodinách z orálního glukózového tolerančního testu. Odráží, kolik inzulínu tělo produkuje v reakci na glukózu. Typické hodnoty jsou 16–166 μU/mL.',
+            bmi: 'Index tělesné hmotnosti — vaše hmotnost v kg dělená výškou v metrech na druhou. Pod 18,5 je podváha, 18,5–24,9 norma, 25–29,9 nadváha, 30+ obezita.',
+            diabetes_pedigree: 'Skóre, které kvantifikuje genetický vliv diabetu na základě rodinné anamnézy. Vyšší hodnoty značí silnější dědičné riziko. Typický rozsah je 0,08 – 2,42.',
+            age: 'Věk pacienta v letech.'
+        },
+        validation: {
+            required: 'Pole {label} je povinné.',
+            invalidNumber: 'Zadejte platné číslo.',
+            range: 'Hodnota musí být mezi {min} a {max}.'
+        },
+        resultPositiveTitle: 'Zjištěno zvýšené riziko diabetu',
+        resultPositiveSub: 'Model predikuje pozitivní indikaci diabetu na základě zadaných hodnot.',
+        resultNegativeTitle: 'Nízké riziko diabetu',
+        resultNegativeSub: 'Model nepredikuje diabetes na základě zadaných hodnot.',
+        riskGlucose: 'Vysoká hladina glukózy ({val} mg/dL)',
+        riskBmi: 'BMI v pásmu obezity ({val})',
+        riskPedigree: 'Zvýšená funkce dědičnosti diabetu ({val})',
+        riskBp: 'Vysoký krevní tlak ({val} mm Hg)',
+        riskAge: 'Věk nad 45 let ({val})',
+        warningHeading: 'Varování — zvýšené riziko',
+        warningText: 'Model indikuje zvýšené riziko diabetu. Toto <strong>není</strong> klinická diagnóza.',
+        warningFactorsHeading: 'Významné faktory z vašich údajů:',
+        warningActionsHeading: 'Co můžete udělat:',
+        warningActions: [
+            'Navštivte lékaře a požádejte o test glukózy nalačno nebo HbA1c.',
+            'Přehodnoťte svůj jídelníček, pohybovou aktivitu a řízení hmotnosti.',
+            'Pravidelně sledujte hladinu cukru v krvi.'
+        ],
+        infoHeading: 'Zvýšené riziko nebylo zjištěno.',
+        infoText: 'Model nepoukazuje na diabetes na základě zadaných parametrů.',
+        infoActionsHeading: 'Obecná doporučení:',
+        infoActions: [
+            'Udržujte vyváženou stravu s dostatkem vlákniny, zeleniny a bílkovin.',
+            'Buďte aktivní — zaměřte se na alespoň 150 min středně intenzivního cvičení týdně.',
+            'Choďte na pravidelné zdravotní prohlídky.',
+            'Občas si zkontrolujte hmotnost a hladinu cukru v krvi.'
+        ]
+    }
+};
+
+function t(key) { return i18n[currentLang][key]; }
+
+function setLang(lang) {
+    currentLang = lang;
+    document.getElementById('langEN').classList.toggle('active', lang === 'en');
+    document.getElementById('langCS').classList.toggle('active', lang === 'cs');
+    document.documentElement.lang = lang === 'cs' ? 'cs' : 'en';
+    applyTranslations();
+    // Re-render result if visible
+    const resultCard = document.getElementById('resultCard');
+    if (resultCard.classList.contains('show')) {
+        const banner = document.getElementById('resultBanner');
+        const isPositive = banner.classList.contains('positive');
+        // Re-read current input values
+        const vals = {};
+        fields.forEach(f => { vals[f.id] = Number(document.getElementById(f.id).value) || 0; });
+        showResult(isPositive, { glucose: vals.glucose, blood_pressure: vals.blood_pressure, skinfold: vals.skinfold, insulin: vals.insulin, bmi: vals.bmi, diabetes_pedigree: vals.diabetes_pedigree, age: vals.age });
+    }
+}
+
+function applyTranslations() {
+    const L = i18n[currentLang];
+    document.getElementById('mainTitle').textContent = L.title;
+    document.getElementById('formHeading').textContent = L.formHeading;
+    document.getElementById('submitBtn').textContent = L.submitBtn;
+    document.getElementById('resetBtn').textContent = L.resetBtn;
+    document.getElementById('disclaimer').innerHTML = L.disclaimer;
+    document.getElementById('footer').innerHTML = L.footer;
+
+    // Labels, hints, tooltips
+    const fieldIds = ['glucose','blood_pressure','skinfold','insulin','bmi','diabetes_pedigree','age'];
+    fieldIds.forEach(id => {
+        const fieldEl = document.getElementById(id).closest('.field');
+        const labelText = fieldEl.querySelector('.label-with-tip').childNodes[0];
+        // The first text node inside .label-with-tip is the label name
+        labelText.textContent = L.labels[id] + '\n                            ';
+        fieldEl.querySelector('.tip-bubble').textContent = L.tooltips[id];
+        fieldEl.querySelector('.hint').textContent = L.hints[id];
+    });
+
+    // Re-validate visible errors in current language
+    fields.forEach(f => {
+        const input = document.getElementById(f.id);
+        if (input.classList.contains('invalid')) validateField(f);
+    });
+}
+</script>
+
+</body>
+</html>
